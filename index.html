@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>発電方法と送電・電力バランスの学習 - 中学校 技術科Web教材</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome アイコン -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            line-height: 1.7;
+            touch-action: manipulation;
+        }
+
+        /* ふりがな（ルビ） */
+        ruby rt {
+            font-size: 0.65em;
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+
+        /* スライド遷移 */
+        .slide-container { transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out; }
+        .slide-active { opacity: 1; transform: translateY(0); }
+
+        /* インタラクティブカード */
+        .card-interactive { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); touch-action: manipulation; }
+        .card-interactive:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -4px rgba(37, 99, 235, 0.16); }
+        .card-interactive:active { transform: scale(0.98); }
+
+        /* SVG・イラストアニメーション */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.45; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.08); }
+        }
+        .animate-glow { transform-origin: center; animation: pulse-glow 2s infinite ease-in-out; }
+
+        @keyframes float-slow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float { animation: float-slow 3s infinite ease-in-out; }
+
+        @keyframes flow-dash {
+            to { stroke-dashoffset: -24; }
+        }
+        .animate-flow {
+            stroke-dasharray: 8 4;
+            animation: flow-dash 0.8s linear infinite;
+        }
+
+        @keyframes spin-cw {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .spin-turbine { transform-origin: center; animation: spin-cw 1.5s linear infinite; }
+        .spin-slow { transform-origin: center; animation: spin-cw 4s linear infinite; }
+
+        @keyframes steam-rise {
+            0% { transform: translateY(4px); opacity: 0.3; }
+            50% { opacity: 0.9; }
+            100% { transform: translateY(-10px); opacity: 0.1; }
+        }
+        .animate-steam { animation: steam-rise 1.6s infinite ease-out; }
+
+        /* Chromebook向けスライダー */
+        input[type="range"] { height: 14px; touch-action: none; }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        button, select, a { touch-action: manipulation; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative bg-slate-50 text-slate-900">
+
+    <!-- ==================== 固定ヘッダー ==================== -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40 px-4 pt-1 pb-2.5 shadow-sm">
+        <!-- 上部著作権表示（薄く配置） -->
+        <div class="max-w-7xl mx-auto flex justify-end">
+            <span class="text-[11px] tracking-wider text-slate-400/70 font-medium select-none">© t-suzuki</span>
+        </div>
+
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-sm flex items-center justify-center">
+                    <i class="fa-solid fa-plug-circle-bolt text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl md:text-2xl font-black tracking-tight text-slate-900 flex items-center gap-2">
+                        <span><ruby>発電方法<rt>はつでんほうほう</rt></ruby>と<ruby>送電<rt>そうでん</rt></ruby>・電力バランス</span>
+                        <span class="text-xs bg-blue-100 text-blue-800 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold hidden sm:inline-block">中学校 技術科Web教材</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <div class="relative">
+                    <select id="slide-select" aria-label="スライド目次" class="bg-slate-100 border-2 border-slate-300 text-sm md:text-base font-bold rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm max-w-[200px] sm:max-w-none">
+                        <option value="0">1. タイトル ＆ 今日の流れ</option>
+                        <option value="1">2. 【学習目標】めあて＆達成チェック</option>
+                        <option value="2">3. 【発電図解】7つの発電方法の仕組み</option>
+                        <option value="3">4. 【特性比較】発電方法の比較＆グラフ</option>
+                        <option value="4">5. 【ベストミックス】組み合わせる理由</option>
+                        <option value="5">6. 【体験実験】電力バランス調整ラボ</option>
+                        <option value="6">7. 【送電の仕組み】超高圧送電の理由</option>
+                        <option value="7">8. 【家庭の配電】電柱からコンセントまで</option>
+                        <option value="8">9. 【安全装置】4つの機器の役割</option>
+                        <option value="9">10. 【理解度チェック】確認5択クイズ</option>
+                        <option value="10">11. 【まとめ】発展学習＆外部ゲーム導線</option>
+                    </select>
+                </div>
+
+                <button id="fullscreen-btn" title="全画面表示の切替" class="bg-slate-100 hover:bg-slate-200 active:bg-slate-300 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-slate-700 font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-expand text-base"></i>
+                    <span class="text-xs hidden md:inline">全画面</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== メインコンテンツ領域 (全11スライド) ==================== -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-5 flex flex-col justify-center">
+
+        <!-- ===== Slide 1: タイトル & 動く送電・発電イラスト ===== -->
+        <section id="slide-0" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 01 / 11</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">オリエンテーション</span>
+                </div>
+
+                <div class="grid md:grid-cols-5 gap-6 items-center py-2">
+                    <div class="md:col-span-3 space-y-3 text-center md:text-left">
+                        <div class="inline-block bg-blue-100 text-blue-800 text-xs md:text-sm font-bold px-3.5 py-1 rounded-full">
+                            エネルギー変換の技術 ＆ 電力システム
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+                            <ruby>発電方法<rt>はつでんほうほう</rt></ruby>と<ruby>送電<rt>そうでん</rt></ruby>・<br class="hidden sm:inline">電力バランスをマスターしよう！
+                        </h2>
+                        <p class="text-slate-700 text-base md:text-lg font-medium">
+                            私たちが毎日使う電気はどうやって作られ、どんな工夫で家まで届いているのでしょうか？発電の特徴と「需給バランス」の秘密を学ぼう！
+                        </p>
+                    </div>
+
+                    <!-- 動くSVGイラスト：発電所から鉄塔を経て家へ届く電気 -->
+                    <div class="md:col-span-2 flex justify-center">
+                        <div class="bg-gradient-to-br from-sky-50 to-amber-50 border-2 border-blue-200 rounded-2xl p-4 w-full max-w-xs flex flex-col items-center shadow-inner">
+                            <svg viewBox="0 0 240 165" class="w-full h-36 animate-float">
+                                <!-- 発電所 -->
+                                <rect x="18" y="75" width="54" height="55" rx="6" fill="#334155"/>
+                                <rect x="28" y="45" width="14" height="30" fill="#64748b"/>
+                                <circle cx="35" cy="34" r="9" fill="#cbd5e1" class="animate-steam"/>
+                                <circle cx="45" cy="88" r="11" fill="#facc15" class="animate-glow"/>
+                                <text x="45" y="146" text-anchor="middle" font-size="11" font-weight="900" fill="#1e293b">発電所</text>
+
+                                <!-- 送電鉄塔 -->
+                                <polygon points="120,42 104,130 136,130" fill="none" stroke="#2563eb" stroke-width="3"/>
+                                <line x1="98" y1="65" x2="142" y2="65" stroke="#2563eb" stroke-width="3"/>
+                                <line x1="102" y1="90" x2="138" y2="90" stroke="#2563eb" stroke-width="3"/>
+                                <text x="120" y="146" text-anchor="middle" font-size="11" font-weight="900" fill="#1d4ed8">超高圧送電</text>
+
+                                <!-- 家庭 -->
+                                <polygon points="195,68 168,92 222,92" fill="#ef4444"/>
+                                <rect x="174" y="92" width="42" height="38" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                                <rect x="188" y="102" width="14" height="14" fill="#fde047" class="animate-glow"/>
+                                <text x="195" y="146" text-anchor="middle" font-size="11" font-weight="900" fill="#15803d">家庭</text>
+
+                                <!-- 流れる電流ライン -->
+                                <path d="M 72 80 Q 95 60 118 65" fill="none" stroke="#eab308" stroke-width="3.5" class="animate-flow"/>
+                                <path d="M 122 65 Q 150 60 176 85" fill="none" stroke="#10b981" stroke-width="3.5" class="animate-flow"/>
+                            </svg>
+                            <span class="text-xs font-bold text-slate-800 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
+                                ⚡ 発電 ➔ 高圧送電 ➔ 変圧 ➔ 家庭
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 今日の学習ロードマップ -->
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-blue-600"></i> 今日の学習ステップ（全11スライド）
+                    </h3>
+                    <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 text-sm font-bold text-slate-700">
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">1</span>
+                            <span>7つの発電方法の仕組み図解</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">2</span>
+                            <span>特性比較グラフ ＆ ベストミックス</span>
+                        </div>
+                        <div class="bg-amber-50 border-2 border-amber-400 text-amber-950 p-3.5 rounded-xl flex items-center gap-3">
+                            <span class="bg-amber-500 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">3</span>
+                            <span>⚡ 電力バランス調整シミュレーター</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">4</span>
+                            <span>高圧送電の理由 ＆ 電圧変換</span>
+                        </div>
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                            <span class="bg-blue-600 text-white w-7 h-7 rounded-full flex items-center justify-center shrink-0">5</span>
+                            <span>家庭の4つの機器（ブレーカー等）</span>
+                        </div>
+                        <div class="bg-emerald-600 text-white p-3.5 rounded-xl flex items-center gap-3 shadow-sm">
+                            <span class="bg-white text-emerald-800 w-7 h-7 rounded-full flex items-center justify-center shrink-0">6</span>
+                            <span>✅ 確認クイズ ＆ 発展ゲーム導線</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 2: 【学習目標】今日のめあて＆達成チェックリスト ===== -->
+        <section id="slide-1" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 02 / 11</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">学習目標</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-3">
+                    <i class="fa-solid fa-bullseye text-blue-600"></i> 今日の学習ゴール（めあて）
+                </h2>
+
+                <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 text-center">
+                    <p class="text-lg md:text-xl font-black text-blue-950">
+                        🎯 【目標】電気の<ruby>発電方法<rt>はつでんほうほう</rt></ruby>について理解し、<ruby>送電<rt>そうでん</rt></ruby>の仕組みと<ruby>電力調整<rt>でんりょくちょうせい</rt></ruby>（電力バランス）を学ぼう
+                    </p>
+                </div>
+
+                <!-- 3つの柱 -->
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-1.5">
+                        <span class="bg-blue-600 text-white font-black rounded-lg px-3 py-1 text-xs inline-block">目標 1</span>
+                        <h3 class="font-bold text-base md:text-lg text-slate-900">7つの発電方法の仕組み</h3>
+                        <p class="text-slate-700 text-xs md:text-sm">火力・原子力・太陽光・風力・バイオマス・水力・地熱の特徴と課題を理解しよう。</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-1.5">
+                        <span class="bg-amber-500 text-white font-black rounded-lg px-3 py-1 text-xs inline-block">目標 2</span>
+                        <h3 class="font-bold text-base md:text-lg text-slate-900">電力バランスのコントロール</h3>
+                        <p class="text-slate-700 text-xs md:text-sm">使う量（需要）と作る量（供給）を常に一致させる「需給調整」を体験しよう。</p>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-1.5">
+                        <span class="bg-emerald-600 text-white font-black rounded-lg px-3 py-1 text-xs inline-block">目標 3</span>
+                        <h3 class="font-bold text-base md:text-lg text-slate-900">送電・配電と家庭の機器</h3>
+                        <p class="text-slate-700 text-xs md:text-sm">超高圧送電の理由から柱上変圧器・分電盤（ブレーカー）の役割まで覚えよう。</p>
+                    </div>
+                </div>
+
+                <!-- タップできる達成チェックリスト -->
+                <div class="bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2.5">
+                    <p class="text-xs md:text-sm font-black text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-blue-600"></i> 今日の達成チェックリスト（授業の最後に全部チェックできるか確認しよう！）
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="toggleCheckItem(this)" class="text-left bg-white hover:bg-blue-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-2.5 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon shrink-0"></i>
+                            <span>① 各発電方法の長所（メリット）と課題（デメリット）がわかる</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="text-left bg-white hover:bg-blue-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-2.5 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon shrink-0"></i>
+                            <span>② 火力が調整しやすく、太陽光・風力が難しい理由を言える</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="text-left bg-white hover:bg-blue-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-2.5 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon shrink-0"></i>
+                            <span>③ 発電所から超高圧送電・柱上変圧器を経て届く電圧変化を知る</span>
+                        </button>
+                        <button type="button" onclick="toggleCheckItem(this)" class="text-left bg-white hover:bg-blue-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-800 flex items-center gap-2.5 transition text-xs md:text-sm">
+                            <i class="fa-regular fa-square text-xl text-slate-400 check-icon shrink-0"></i>
+                            <span>④ 家庭の分電盤（ブレーカー）・電力量計・コンセントの役割を覚える</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 3: 【発電図解】7つの発電方法の仕組み ===== -->
+        <section id="slide-2" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 03 / 11</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">発電方法の解説</span>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 class="text-xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-industry text-blue-600"></i> 7つの<ruby>発電方法<rt>はつでんほうほう</rt></ruby>の仕組みと図解
+                    </h2>
+                    <span class="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full border border-amber-300">
+                        👇 タブをタップして切り替えよう！
+                    </span>
+                </div>
+
+                <!-- 7種類の切り替えタブ -->
+                <div id="plant-tabs" class="flex flex-wrap gap-1.5 pb-1"></div>
+
+                <!-- 選択中の発電所詳細パネル -->
+                <div id="plant-detail-panel" class="grid md:grid-cols-12 gap-4 items-stretch">
+                    <!-- JSで動的に描画 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 4: 【特性比較】発電方法の比較表＆グラフ (Chart.js ①) ===== -->
+        <section id="slide-3" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 04 / 11</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">特性比較・データ分析</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column text-blue-600"></i> 発電方法の特性比較マップ ＆ グラフ
+                </h2>
+
+                <div class="grid md:grid-cols-12 gap-5 items-center">
+                    <!-- 左：比較表 -->
+                    <div class="md:col-span-7 overflow-x-auto border-2 border-slate-200 rounded-2xl shadow-sm">
+                        <table class="w-full text-xs md:text-sm text-left text-slate-700">
+                            <thead class="bg-slate-900 text-white font-bold">
+                                <tr>
+                                    <th class="p-3">発電方法</th>
+                                    <th class="p-3">CO₂排出</th>
+                                    <th class="p-3">出力調整</th>
+                                    <th class="p-3">天候影響</th>
+                                    <th class="p-3">主な役割</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 bg-white font-bold">
+                                <tr class="hover:bg-amber-50">
+                                    <td class="p-2.5 text-slate-900">🔥 火力発電</td>
+                                    <td class="p-2.5 text-rose-600">多い ⚠️</td>
+                                    <td class="p-2.5 text-emerald-600">極めて高い ◎</td>
+                                    <td class="p-2.5 text-slate-600">なし</td>
+                                    <td class="p-2.5 text-xs">需要変化に合わせる微調整の要</td>
+                                </tr>
+                                <tr class="hover:bg-purple-50">
+                                    <td class="p-2.5 text-slate-900">⚛️ 原子力発電</td>
+                                    <td class="p-2.5 text-emerald-600">ゼロ 〇</td>
+                                    <td class="p-2.5 text-rose-600">難しい (固定)</td>
+                                    <td class="p-2.5 text-slate-600">なし</td>
+                                    <td class="p-2.5 text-xs">24時間ベースとなる一定電力</td>
+                                </tr>
+                                <tr class="hover:bg-amber-50">
+                                    <td class="p-2.5 text-slate-900">☀️ 太陽光発電</td>
+                                    <td class="p-2.5 text-emerald-600">ゼロ 〇</td>
+                                    <td class="p-2.5 text-amber-600">天候次第</td>
+                                    <td class="p-2.5 text-rose-600">極めて大</td>
+                                    <td class="p-2.5 text-xs">日中のピーク発電（夜間不可）</td>
+                                </tr>
+                                <tr class="hover:bg-sky-50">
+                                    <td class="p-2.5 text-slate-900">🌀 風力発電</td>
+                                    <td class="p-2.5 text-emerald-600">ゼロ 〇</td>
+                                    <td class="p-2.5 text-amber-600">風速次第</td>
+                                    <td class="p-2.5 text-rose-600">大きい</td>
+                                    <td class="p-2.5 text-xs">風があれば夜間も発電可能</td>
+                                </tr>
+                                <tr class="hover:bg-blue-50">
+                                    <td class="p-2.5 text-slate-900">💧 水力・♨️地熱</td>
+                                    <td class="p-2.5 text-emerald-600">ゼロ 〇</td>
+                                    <td class="p-2.5 text-emerald-600">水力は高い 〇</td>
+                                    <td class="p-2.5 text-slate-600">小〜なし</td>
+                                    <td class="p-2.5 text-xs">安定発電・水門で迅速調整</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 右：Chart.js 出力調整のしやすさ＆CO2比較グラフ -->
+                    <div class="md:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
+                        <h3 class="text-sm font-black text-slate-800 text-center">📊 発電方式ごとの「調整しやすさ」と「CO₂排出」指数</h3>
+                        <div class="h-52 relative">
+                            <canvas id="plant-compare-chart"></canvas>
+                        </div>
+                        <p class="text-xs text-slate-600 font-bold text-center">
+                            ※ 火力と水力は、電気を使う量に合わせて出力をすばやく変えられます！
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 5: 【ベストミックス】組み合わせる理由 ===== -->
+        <section id="slide-4" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 05 / 11</span>
+                    <span class="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">エネルギーミックス</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-puzzle-piece text-indigo-600"></i> なぜ「ベストミックス（組み合わせ）」が必要なの？
+                </h2>
+
+                <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200">
+                    <p class="text-base md:text-lg text-slate-800 font-bold">
+                        ひとつの発電方法だけに頼ると、天候や燃料価格の変動で電気が止まる危険があります。<strong>複数の発電方法をバランスよく組み合わせること（ベストミックス）</strong>が大切です！
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-5">
+                    <div class="bg-emerald-50/60 border-2 border-emerald-300 rounded-2xl p-5 space-y-2 card-interactive">
+                        <div class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full inline-block">役割 ① ベース電源</div>
+                        <h3 class="text-lg md:text-xl font-black text-slate-900">24時間安定して支える</h3>
+                        <p class="text-sm text-slate-700 font-bold">
+                            💧 水力・♨️ 地熱・⚛️ 原子力など
+                        </p>
+                        <p class="text-xs md:text-sm text-slate-600">
+                            昼も夜も一定量の電気を安定して作り続け、社会全体の土台となる電力を支えます。
+                        </p>
+                    </div>
+
+                    <div class="bg-amber-50/60 border-2 border-amber-300 rounded-2xl p-5 space-y-2 card-interactive">
+                        <div class="bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full inline-block">役割 ② 自然エネルギー</div>
+                        <h3 class="text-lg md:text-xl font-black text-slate-900">CO₂を減らし環境を守る</h3>
+                        <p class="text-sm text-slate-700 font-bold">
+                            ☀️ 太陽光・🌀 風力・🌲 バイオマス
+                        </p>
+                        <p class="text-xs md:text-sm text-slate-600">
+                            地球温暖化の原因となるCO₂を出さず、国内の自然資源を活かして発電します。
+                        </p>
+                    </div>
+
+                    <div class="bg-blue-50/60 border-2 border-blue-300 rounded-2xl p-5 space-y-2 card-interactive">
+                        <div class="bg-blue-600 text-white text-xs font-black px-3 py-1 rounded-full inline-block">役割 ③ 調整役（ピーク対応）</div>
+                        <h3 class="text-lg md:text-xl font-black text-slate-900">使う量の変化にすぐ合わせる</h3>
+                        <p class="text-sm text-slate-700 font-bold">
+                            🔥 火力発電・💧 揚水式水力発電
+                        </p>
+                        <p class="text-xs md:text-sm text-slate-600">
+                            夕方急にエアコンが増えたり、曇って太陽光が減ったりしたとき、瞬時に出力を増やして停電を防ぎます。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 6: 【体験シミュレーター】ミニ電力バランス調整ラボ (Chart.js ②) ===== -->
+        <section id="slide-5" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-4">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 06 / 11</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">体験シミュレーター</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h2 class="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-blue-600"></i> ミニ電力バランス調整シミュレーター
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="applySimScenario(80, 20)" class="bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-black px-3 py-1.5 rounded-lg border border-sky-300">☀️ 晴れの昼間 (需要80MW)</button>
+                        <button type="button" onclick="applySimScenario(105, 5)" class="bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-black px-3 py-1.5 rounded-lg border border-amber-300">🌇 曇りの夕方 (需要105MW)</button>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-12 gap-4 items-stretch">
+                    <!-- 左：コントロールパネル＆ステータス表示 -->
+                    <div class="md:col-span-7 bg-slate-900 text-white rounded-2xl p-4 flex flex-col justify-between border-2 border-slate-700 space-y-3">
+                        <!-- ステータス3カード -->
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-600">
+                                <span class="text-slate-400 block text-[11px] font-bold">町の電力需要（使う量）</span>
+                                <span id="sim-demand-val" class="text-xl md:text-2xl font-black text-sky-300">80 MW</span>
+                            </div>
+                            <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-600">
+                                <span class="text-slate-400 block text-[11px] font-bold">合計発電量（作る量）</span>
+                                <span id="sim-supply-val" class="text-xl md:text-2xl font-black text-yellow-300">80 MW</span>
+                            </div>
+                            <div id="sim-gap-card" class="bg-slate-800 p-2.5 rounded-xl border-2 border-emerald-500">
+                                <span class="text-slate-400 block text-[11px] font-bold">需給ギャップ</span>
+                                <span id="sim-gap-val" class="text-xl md:text-2xl font-black text-emerald-400">0% ⭕適正</span>
+                            </div>
+                        </div>
+
+                        <!-- バナーメッセージ -->
+                        <div id="sim-status-banner" class="bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-xs md:text-sm font-bold px-3 py-2 rounded-xl text-center">
+                            ✨ 使う量と作る量がピッタリ一致！町の電圧と周波数が安定しています！
+                        </div>
+
+                        <!-- 3つのスライダー -->
+                        <div class="space-y-3 bg-slate-800/80 p-3.5 rounded-xl border border-slate-700">
+                            <div>
+                                <div class="flex justify-between text-xs md:text-sm font-black text-amber-300 mb-1">
+                                    <span>🔥 火力発電（メイン調整用・自由増減可）:</span>
+                                    <span id="sim-thermal-lbl">40 MW</span>
+                                </div>
+                                <input type="range" id="sim-thermal-slider" min="0" max="90" value="40" class="w-full bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs md:text-sm font-black text-blue-300 mb-1">
+                                    <span>💧 水力発電（水門で素早く調整可）:</span>
+                                    <span id="sim-hydro-lbl">20 MW</span>
+                                </div>
+                                <input type="range" id="sim-hydro-slider" min="0" max="40" value="20" class="w-full bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs md:text-sm font-black text-emerald-300 mb-1">
+                                    <span>☀️ 再エネ（太陽光・風力 ※天候変動を想定）:</span>
+                                    <span id="sim-renew-lbl">20 MW</span>
+                                </div>
+                                <input type="range" id="sim-renew-slider" min="0" max="40" value="20" class="w-full bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右：リアルタイムChart.jsグラフ＆警告ポイント -->
+                    <div class="md:col-span-5 flex flex-col justify-between gap-3">
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex-grow flex flex-col justify-center">
+                            <div class="text-xs font-black text-slate-700 text-center mb-1">📈 リアルタイム需給バランス比較（MW）</div>
+                            <div class="h-44 relative">
+                                <canvas id="balance-live-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-rose-50 border border-rose-300 rounded-xl p-3 text-xs font-bold text-rose-950">
+                            ⚠️ 電気は大量にためておくことが難しいため、<strong>「使う量」と「作る量」が崩れると発電機が自動停止し、大規模停電（ブラックアウト）</strong>が起きます！
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 7: 【送電と配電】超高圧送電の仕組みと理由 ===== -->
+        <section id="slide-6" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 07 / 11</span>
+                    <span class="bg-blue-50 text-blue-700 border border-blue-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">送電と配電の仕組み</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-tower-broadcast text-blue-600"></i> <ruby>送電<rt>そうでん</rt></ruby>と<ruby>配電<rt>はいでん</rt></ruby>の仕組み（超高圧送電の理由）
+                </h2>
+
+                <!-- 動く送電フロー図解 -->
+                <div class="bg-slate-900 text-white p-5 rounded-2xl border-2 border-slate-700 space-y-3">
+                    <div class="flex justify-between items-center text-xs font-bold text-sky-300">
+                        <span>⚡ 発電所から家庭までの電圧ステップ（変電所で段階的に電圧を下げる）</span>
+                        <span class="hidden sm:inline">単位：V（ボルト）</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                        <div class="bg-slate-800 p-3 rounded-xl border border-slate-600">
+                            <div class="text-2xl mb-1">🏭</div>
+                            <div class="font-black text-amber-400 text-xs md:text-sm">① 発電所</div>
+                            <div class="text-xs text-slate-300 font-bold mt-1">数千〜数万V</div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded-xl border-2 border-sky-400">
+                            <div class="text-2xl mb-1">🗼</div>
+                            <div class="font-black text-sky-300 text-xs md:text-sm">② 超高圧変電所</div>
+                            <div class="text-xs text-yellow-300 font-black mt-1">27.5万〜50万V</div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded-xl border border-slate-600">
+                            <div class="text-2xl mb-1">🏢</div>
+                            <div class="font-black text-blue-300 text-xs md:text-sm">③ 配電用変電所</div>
+                            <div class="text-xs text-slate-300 font-bold mt-1">約 66,000 V</div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded-xl border border-slate-600">
+                            <div class="text-2xl mb-1">🪧</div>
+                            <div class="font-black text-cyan-300 text-xs md:text-sm">④ 柱上変圧器</div>
+                            <div class="text-xs text-slate-300 font-bold mt-1">6,600V ➔ 100/200V</div>
+                        </div>
+                        <div class="bg-slate-800 p-3 rounded-xl border-2 border-emerald-400 col-span-2 sm:col-span-1">
+                            <div class="text-2xl mb-1">🏠</div>
+                            <div class="font-black text-emerald-400 text-xs md:text-sm">⑤ 一般家庭</div>
+                            <div class="text-xs text-emerald-200 font-black mt-1">100 V / 200 V</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- なぜ超高電圧で送るのか？ -->
+                <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-5 space-y-2">
+                    <h3 class="font-black text-amber-950 text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-circle-question text-amber-600"></i> なぜ発電所からは「超高電圧（27万〜50万V）」で送電するの？
+                    </h3>
+                    <p class="text-sm md:text-base text-slate-800 leading-relaxed font-medium">
+                        電線に大きな電流を流すと、電線の抵抗によって電気の一部が<strong>「熱エネルギー」として逃げてロス（<ruby>送電損失<rt>そうでんそんしつ</rt></ruby>）</strong>してしまいます。<br>
+                        <strong>電圧を非常に高くして電流を小さく送る</strong>ことで、遠くの街まで電気ロスを最小限に抑えて効率よく届けることができます！
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 8: 【家庭の配電】電柱からコンセントまでのつながり ===== -->
+        <section id="slide-7" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 08 / 11</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">家に来る電気の流れ</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-house-signal text-emerald-600"></i> 電柱からコンセントまでの電気のルート
+                </h2>
+
+                <!-- 動くSVGアニメーション：電柱 -> メーター -> 分電盤 -> コンセント -->
+                <div class="bg-slate-900 p-4 rounded-2xl border-2 border-slate-700">
+                    <svg viewBox="0 0 640 165" class="w-full h-36 md:h-40">
+                        <!-- 電柱と柱上変圧器 -->
+                        <rect x="45" y="15" width="14" height="135" fill="#94a3b8"/>
+                        <rect x="62" y="35" width="26" height="36" rx="4" fill="#cbd5e1" stroke="#38bdf8" stroke-width="2"/>
+                        <text x="75" y="57" text-anchor="middle" font-size="9" font-weight="900" fill="#0f172a">変圧器</text>
+                        <text x="58" y="160" text-anchor="middle" font-size="11" font-weight="bold" fill="#7dd3fc">① 柱上変圧器(6600V→100/200V)</text>
+
+                        <!-- 引込線 -->
+                        <path d="M 88 50 Q 155 75 215 62" fill="none" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+
+                        <!-- 家の外壁ライン -->
+                        <line x1="230" y1="15" x2="230" y2="145" stroke="#64748b" stroke-width="4" stroke-dasharray="6 4"/>
+
+                        <!-- ② 電力量計 -->
+                        <rect x="206" y="45" width="48" height="44" rx="6" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+                        <rect x="214" y="53" width="32" height="14" fill="#fde047"/>
+                        <text x="230" y="63" text-anchor="middle" font-size="9" font-weight="900" fill="#0f172a">kWh</text>
+                        <text x="230" y="106" text-anchor="middle" font-size="11" font-weight="bold" fill="#fde047">② 電力量計</text>
+
+                        <!-- 屋内配線1 -->
+                        <line x1="254" y1="67" x2="365" y2="67" stroke="#38bdf8" stroke-width="4" class="animate-flow"/>
+
+                        <!-- ③ 分電盤 -->
+                        <rect x="365" y="38" width="76" height="58" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="2.5"/>
+                        <rect x="376" y="50" width="16" height="30" fill="#e11d48"/>
+                        <rect x="398" y="50" width="14" height="30" fill="#94a3b8"/>
+                        <rect x="416" y="50" width="14" height="30" fill="#94a3b8"/>
+                        <text x="403" y="112" text-anchor="middle" font-size="11" font-weight="bold" fill="#fda4af">③ 分電盤(ブレーカー)</text>
+
+                        <!-- 屋内配線2 -->
+                        <line x1="441" y1="67" x2="545" y2="67" stroke="#34d399" stroke-width="4" class="animate-flow"/>
+
+                        <!-- ④ コンセント -->
+                        <rect x="545" y="42" width="44" height="52" rx="6" fill="#f8fafc" stroke="#10b981" stroke-width="3"/>
+                        <line x1="560" y1="54" x2="560" y2="64" stroke="#0f172a" stroke-width="3"/>
+                        <line x1="574" y1="54" x2="574" y2="64" stroke="#0f172a" stroke-width="3"/>
+                        <line x1="560" y1="73" x2="560" y2="83" stroke="#0f172a" stroke-width="3"/>
+                        <line x1="574" y1="73" x2="574" y2="83" stroke="#0f172a" stroke-width="3"/>
+                        <text x="567" y="112" text-anchor="middle" font-size="11" font-weight="bold" fill="#6ee7b7">④ コンセント</text>
+                    </svg>
+                </div>
+
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm md:text-base font-bold text-slate-800">
+                    💡 電気は<strong>「①柱上変圧器 → ②電力量計 → ③分電盤（ブレーカー） → ④コンセント」</strong>の順番を通って、安全に各部屋へ届けられます！
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 9: 【安全装置】家に来る電気の4つの機器 ===== -->
+        <section id="slide-8" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-5">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 09 / 11</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">家庭の4つの機器</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-blue-600"></i> 家に来る電気を守り・計る4つの機器
+                </h2>
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    <!-- 1. 柱上変圧器 -->
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 card-interactive flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shrink-0 font-black">1</div>
+                        <div class="space-y-1">
+                            <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full">電柱の上の灰色の筒</span>
+                            <h3 class="font-black text-slate-900 text-lg">① <ruby>柱上変圧器<rt>ちゅうじょうへんあつき</rt></ruby></h3>
+                            <p class="text-xs md:text-sm text-slate-700">
+                                高圧配電線を通る<strong>約6,600V</strong>の電気を、家庭で安全に使える<strong>100Vや200V</strong>の電圧に下げる装置です。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 2. 電力量計 -->
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 card-interactive flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shrink-0 font-black">2</div>
+                        <div class="space-y-1">
+                            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-full">家の外壁のメーター</span>
+                            <h3 class="font-black text-slate-900 text-lg">② <ruby>電力量計<rt>でんりょくりょうけい</rt></ruby>（スマートメーター）</h3>
+                            <p class="text-xs md:text-sm text-slate-700">
+                                家庭で使用した電気の量（電力量：<strong>kWh</strong>）を正確に測定します。この数値をもとに電気料金が計算されます。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 3. 分電盤 -->
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 card-interactive flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-xl bg-rose-600 text-white flex items-center justify-center text-xl shrink-0 font-black">3</div>
+                        <div class="space-y-1">
+                            <span class="bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-0.5 rounded-full">玄関や洗面所の安全装置</span>
+                            <h3 class="font-black text-slate-900 text-lg">③ <ruby>分電盤<rt>ぶんでんばん</rt></ruby>（ブレーカー）</h3>
+                            <p class="text-xs md:text-sm text-slate-700">
+                                各部屋へ電気を配電する装置です。電気の使い過ぎや漏電・ショートなどの異常が起きると、<strong>自動で電気を遮断</strong>し火災を防ぎます。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 4. コンセント -->
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 card-interactive flex gap-4 items-start">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0 font-black">4</div>
+                        <div class="space-y-1">
+                            <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">壁の差し込み口</span>
+                            <h3 class="font-black text-slate-900 text-lg">④ コンセント（100V / 200V）</h3>
+                            <p class="text-xs md:text-sm text-slate-700">
+                                家電製品を接続する口です。一般用は<strong>100V</strong>、大型エアコンやIHクッキングヒーターなど大電力用は<strong>200V</strong>で穴の形が異なります。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 10: 【理解度チェック】5択・4択確認クイズ (Chart.js ドーナツグラフ) ===== -->
+        <section id="slide-9" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 10 / 11</span>
+                    <span class="bg-amber-50 text-amber-800 border border-amber-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">確認クイズ</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-question text-blue-600"></i> 定着確認！発電＆送電クイズ（全5問）
+                </h2>
+
+                <div id="quiz-box" class="space-y-5">
+                    <div class="flex justify-between items-center text-sm text-slate-600 border-b border-slate-200 pb-2">
+                        <span id="quiz-progress-text" class="font-bold">問題 1 / 5</span>
+                        <span id="quiz-score-live" class="font-bold text-blue-600">現在のスコア: 0 点</span>
+                    </div>
+
+                    <h3 id="quiz-question" class="text-lg md:text-2xl font-bold text-slate-900 leading-snug">
+                        質問を読み込み中...
+                    </h3>
+
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3"></div>
+
+                    <div id="quiz-explanation" class="hidden p-4 rounded-xl border-2 text-base font-medium"></div>
+
+                    <div class="text-right">
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-xl shadow text-base transition">
+                            次の問題へ ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- クイズ結果画面 -->
+                <div id="quiz-result-box" class="hidden space-y-6 text-center">
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4">
+                        <h3 class="text-2xl md:text-3xl font-bold text-slate-900">🎉 クイズ終了！結果発表</h3>
+                        <p id="quiz-final-score" class="text-3xl md:text-4xl font-black text-blue-600">5 問中 5 問 正解！ (100点)</p>
+
+                        <div class="max-w-xs mx-auto h-48 relative">
+                            <canvas id="quiz-chart"></canvas>
+                        </div>
+
+                        <p id="quiz-feedback-msg" class="text-base md:text-lg font-bold text-slate-800">素晴らしい！発電方法と送電の仕組みをしっかり理解できていますね！</p>
+
+                        <div class="pt-2 flex flex-wrap justify-center gap-3">
+                            <button onclick="restartQuiz()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-3 rounded-xl text-base transition border border-slate-300">
+                                もう一度挑戦する
+                            </button>
+                            <button onclick="nextSlide()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-7 py-3 rounded-xl text-base transition shadow">
+                                まとめ＆学習ゲームへ進む ›
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== Slide 11: 【まとめ＆発展導線】資源エネルギー庁ゲーム＆今日の要点 ===== -->
+        <section id="slide-10" class="slide-container hidden">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-md space-y-6">
+                <div class="border-b border-slate-200 pb-3 flex items-center justify-between">
+                    <span class="text-blue-600 font-bold tracking-wider text-sm md:text-base">SLIDE 11 / 11</span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs md:text-sm px-3 py-1 rounded-full font-bold">まとめ・発展学習</span>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-flag-checkered text-emerald-600"></i> 今日のまとめ ＆ 発展学習ゲーム
+                </h2>
+
+                <!-- 今日の3大ポイント -->
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-blue-50/60 border-2 border-blue-200 p-4 rounded-2xl space-y-1.5">
+                        <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ①</span>
+                        <h3 class="font-black text-slate-900 text-base md:text-lg">発電のベストミックス</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            7つの発電方法にはそれぞれ長所と課題があり、組み合わせて使うことで安定供給とCO₂削減を両立します。
+                        </p>
+                    </div>
+                    <div class="bg-amber-50/60 border-2 border-amber-200 p-4 rounded-2xl space-y-1.5">
+                        <span class="bg-amber-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ②</span>
+                        <h3 class="font-black text-slate-900 text-base md:text-lg">需給バランスと超高圧送電</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            電気は使う量と作る量を常に一致させ、27万〜50万Vの超高電圧で送電することで電気のロスを減らしています。
+                        </p>
+                    </div>
+                    <div class="bg-emerald-50/60 border-2 border-emerald-200 p-4 rounded-2xl space-y-1.5">
+                        <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">まとめ ③</span>
+                        <h3 class="font-black text-slate-900 text-base md:text-lg">家庭の4つの機器</h3>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed">
+                            柱上変圧器で100/200Vに下げ、電力量計・分電盤（ブレーカー）を通って安全な電気をコンセントから使います。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 資源エネルギー庁 公式学習サイト＆電力バランスゲーム導線 -->
+                <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-6 rounded-2xl text-white shadow-xl border-2 border-blue-400/50 space-y-4">
+                    <div class="text-center space-y-1.5">
+                        <span class="bg-sky-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full inline-block">
+                            学びを深めるインタラクティブサイトへ！
+                        </span>
+                        <h3 class="text-xl md:text-2xl font-black text-sky-300">
+                            資源エネルギー庁 デジタル学習コンテンツ
+                        </h3>
+                        <p class="text-xs md:text-sm text-slate-300 max-w-2xl mx-auto">
+                            プリントに記載された公式の学習サイト＆ゲームで実際に発電指令を出し、電力をコントロールしてみましょう！
+                        </p>
+                    </div>
+
+                    <div class="grid sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+                        <a href="https://www.enecho.meti.go.jp/about/kids/game/manabi.html" target="_blank" rel="noopener noreferrer"
+                           class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-sm md:text-base px-5 py-4 rounded-xl transition shadow-lg flex items-center justify-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-book-open text-lg"></i>
+                            <span>学びを深めるサイト</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                        </a>
+
+                        <a href="https://www.enecho.meti.go.jp/about/kids/game/client/" target="_blank" rel="noopener noreferrer"
+                           class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm md:text-base px-5 py-4 rounded-xl transition shadow-lg flex items-center justify-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-gamepad text-lg"></i>
+                            <span>電力バランスゲーム</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                        </a>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-700/80">
+                        <p class="text-xs md:text-sm text-amber-300 font-bold">
+                            🔥 高得点目指してチャレンジ！これは大切な技術の学習です！！
+                        </p>
+                        <button type="button" onclick="goToSlide(0)" class="shrink-0 bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> 最初のスライドへ戻る
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 固定フッター ==================== -->
+    <footer class="bg-white/95 backdrop-blur border-t-2 border-slate-200 px-4 py-3 sticky bottom-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <button id="prev-btn" onclick="prevSlide()" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold px-5 py-3.5 rounded-xl text-base border-2 border-slate-300 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shrink-0">
+                <i class="fa-solid fa-chevron-left"></i> <span>前へ</span>
+            </button>
+
+            <div class="flex-1 max-w-md mx-2">
+                <div class="flex justify-between text-xs md:text-sm text-slate-600 font-bold mb-1">
+                    <span>学習の進み具合</span>
+                    <span id="slide-num-indicator">1 / 11</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 9.09%;"></div>
+                </div>
+            </div>
+
+            <button id="next-btn" onclick="nextSlide()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black px-8 md:px-10 py-3.5 rounded-xl text-base md:text-lg transition shadow-lg flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
+                <span>次へ</span> <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- ==================== JavaScript メインロジック ==================== -->
+    <script>
+        // ---------- 1. スライド切り替えロジック (全11スライド) ----------
+        let currentSlide = 0;
+        const totalSlides = 11;
+
+        function goToSlide(index) {
+            if (index >= 0 && index < totalSlides) {
+                currentSlide = index;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function updateSlideUI() {
+            for (let i = 0; i < totalSlides; i++) {
+                const slide = document.getElementById(`slide-${i}`);
+                if (slide) {
+                    slide.classList.add('hidden');
+                    slide.classList.remove('slide-active');
+                }
+            }
+
+            const activeSlide = document.getElementById(`slide-${currentSlide}`);
+            if (activeSlide) {
+                activeSlide.classList.remove('hidden');
+                setTimeout(() => activeSlide.classList.add('slide-active'), 10);
+            }
+
+            document.getElementById('slide-select').value = currentSlide;
+            document.getElementById('slide-num-indicator').innerText = `${currentSlide + 1} / ${totalSlides}`;
+            const progressPercent = ((currentSlide + 1) / totalSlides) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            document.getElementById('prev-btn').disabled = (currentSlide === 0);
+            document.getElementById('next-btn').disabled = (currentSlide === totalSlides - 1);
+
+            if (currentSlide === 3 && !plantCompareChartInstance) {
+                initPlantCompareChart();
+            }
+            if (currentSlide === 5 && !balanceLiveChartInstance) {
+                initBalanceLiveChart();
+                updateBalanceSimulator();
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        document.getElementById('slide-select').addEventListener('change', (e) => {
+            currentSlide = parseInt(e.target.value, 10);
+            updateSlideUI();
+        });
+
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+
+
+        // ---------- 2. Slide 2: 達成チェックリスト ----------
+        function toggleCheckItem(btn) {
+            const icon = btn.querySelector('.check-icon');
+            const isChecked = btn.classList.contains('border-blue-500');
+            if (isChecked) {
+                btn.classList.remove('border-blue-500', 'bg-blue-50', 'text-blue-950');
+                btn.classList.add('border-slate-300', 'bg-white', 'text-slate-800');
+                icon.className = 'fa-regular fa-square text-xl text-slate-400 check-icon shrink-0';
+            } else {
+                btn.classList.remove('border-slate-300', 'bg-white', 'text-slate-800');
+                btn.classList.add('border-blue-500', 'bg-blue-50', 'text-blue-950');
+                icon.className = 'fa-solid fa-square-check text-xl text-blue-600 check-icon shrink-0';
+            }
+        }
+
+
+        // ---------- 3. Slide 3: 7つの発電方法データ＆インタラクティブ図解 ----------
+        const PLANT_DATA = {
+            thermal: {
+                name: "火力発電",
+                icon: "🔥",
+                principle: "化石燃料（石油・石炭・LNG）を燃やして水を沸騰させ、その蒸気の力でタービンを回して発電する。",
+                features: ["燃料の取り扱いがしやすい", "発電量の調節がとてもしやすい（需要変化にすぐ対応可能）"],
+                issues: ["燃焼時に温室効果ガスの二酸化炭素（CO₂）を排出する", "燃料が輸入頼みで世界情勢に左右される"],
+                co2: "多い ⚠️",
+                adjust: "高い ◎ (自由調整)",
+                weather: "影響なし",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <rect x="28" y="45" width="76" height="58" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5"/>
+                        <text x="66" y="72" text-anchor="middle" font-size="22">🔥</text>
+                        <text x="66" y="94" text-anchor="middle" font-size="11" font-weight="bold" fill="#fcd34d">ボイラー燃焼</text>
+                        <line x1="104" y1="68" x2="178" y2="68" stroke="#38bdf8" stroke-width="5" class="animate-flow"/>
+                        <text x="141" y="56" text-anchor="middle" font-size="11" font-weight="bold" fill="#7dd3fc">高温蒸気</text>
+                        <circle cx="204" cy="68" r="24" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="14 8" class="spin-turbine"/>
+                        <text x="204" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">タービン</text>
+                        <line x1="230" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            },
+            nuclear: {
+                name: "原子力発電",
+                icon: "⚛️",
+                principle: "ウランという核燃料の核分裂反応で発生する熱で水を沸騰させ、高圧蒸気でタービンを回して発電する。",
+                features: ["少ない燃料で膨大な電気を発電できる", "24時間連続で安定して発電できる", "発電時にCO₂を出さない"],
+                issues: ["放射性物質を扱うため、厳重な安全管理が必要", "使用済み核燃料（放射性廃棄物）の処理が課題", "出力の急な調整が難しく一定運用"],
+                co2: "ゼロ 〇",
+                adjust: "低い (一定運用)",
+                weather: "影響なし",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <rect x="28" y="42" width="76" height="62" rx="14" fill="#1e293b" stroke="#a855f7" stroke-width="2.5"/>
+                        <circle cx="66" cy="66" r="14" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-dasharray="6 4" class="spin-slow"/>
+                        <text x="66" y="95" text-anchor="middle" font-size="11" font-weight="bold" fill="#d8b4fe">ウラン核分裂</text>
+                        <line x1="104" y1="68" x2="178" y2="68" stroke="#c084fc" stroke-width="5" class="animate-flow"/>
+                        <text x="141" y="56" text-anchor="middle" font-size="11" font-weight="bold" fill="#e9d5ff">高圧蒸気</text>
+                        <circle cx="204" cy="68" r="24" fill="none" stroke="#a855f7" stroke-width="4" stroke-dasharray="14 8" class="spin-turbine"/>
+                        <text x="204" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">タービン</text>
+                        <line x1="230" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            },
+            solar: {
+                name: "太陽光発電",
+                icon: "☀️",
+                principle: "太陽の光エネルギーを太陽光パネル（半導体）に直接当てることで電気エネルギーに変換する。",
+                features: ["屋根や空き地など様々な場所に設置可能", "災害などの停電時にも非常用電源になる", "発電時にCO₂を出さない"],
+                issues: ["夜間は発電できず、雨や曇りの日は出力が大きく落ちる", "海外に比べて設置コストがまだ高め"],
+                co2: "ゼロ 〇",
+                adjust: "天候依存",
+                weather: "極めて大",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <circle cx="56" cy="54" r="22" fill="#fde047" class="animate-glow"/>
+                        <text x="56" y="61" text-anchor="middle" font-size="24">☀️</text>
+                        <line x1="84" y1="56" x2="148" y2="68" stroke="#fde047" stroke-width="3.5" class="animate-flow"/>
+                        <line x1="84" y1="72" x2="148" y2="82" stroke="#fde047" stroke-width="3.5" class="animate-flow"/>
+                        <polygon points="154,48 228,48 214,96 140,96" fill="#1e3a8a" stroke="#38bdf8" stroke-width="2.5"/>
+                        <text x="184" y="76" text-anchor="middle" font-size="11" font-weight="bold" fill="#bae6fd">太陽電池パネル</text>
+                        <line x1="226" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            },
+            wind: {
+                name: "風力発電",
+                icon: "🌀",
+                principle: "風の運動エネルギーでブレード（大きな羽根）を回転させ、発電機を回して電気を作る。",
+                features: ["陸上だけでなく洋上（海の上）でも発電可能", "風があれば夜間でも発電できる", "発電時にCO₂を出さない"],
+                issues: ["風速や風向によって発電量が大きく変動する", "適した風の吹く場所が限られる", "騒音や景観・鳥への影響"],
+                co2: "ゼロ 〇",
+                adjust: "風速依存",
+                weather: "大きい",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <line x1="25" y1="52" x2="115" y2="52" stroke="#38bdf8" stroke-width="3" class="animate-flow"/>
+                        <line x1="35" y1="76" x2="120" y2="76" stroke="#7dd3fc" stroke-width="3" class="animate-flow"/>
+                        <text x="65" y="42" text-anchor="middle" font-size="11" font-weight="bold" fill="#7dd3fc">風の力</text>
+                        <line x1="175" y1="62" x2="175" y2="118" stroke="#cbd5e1" stroke-width="6"/>
+                        <g class="spin-turbine" style="transform-origin: 175px 62px;">
+                            <line x1="175" y1="26" x2="175" y2="98" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="139" y1="62" x2="211" y2="62" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+                        </g>
+                        <circle cx="175" cy="62" r="7" fill="#ffffff"/>
+                        <line x1="215" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            },
+            biomass: {
+                name: "バイオマス発電",
+                icon: "🌲",
+                principle: "木片や家畜のフン・生ゴミから発生するメタンガス等を燃焼させてタービンを回す。",
+                features: ["廃材や生物資源を有効利用できる", "農村や地域の自然循環をいかせる", "植物が吸収したCO₂量と相殺（カーボンニュートラル）"],
+                issues: ["原料となるバイオマスが広い地域に散らばっており、収集や輸送の手間・コストが大きい"],
+                co2: "実質ゼロ 〇",
+                adjust: "中 (燃料依存)",
+                weather: "影響なし",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <rect x="26" y="42" width="80" height="60" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2.5"/>
+                        <text x="66" y="70" text-anchor="middle" font-size="20">🌲♻️</text>
+                        <text x="66" y="92" text-anchor="middle" font-size="11" font-weight="bold" fill="#6ee7b7">生物資源燃焼</text>
+                        <line x1="106" y1="68" x2="178" y2="68" stroke="#10b981" stroke-width="5" class="animate-flow"/>
+                        <circle cx="204" cy="68" r="24" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="14 8" class="spin-turbine"/>
+                        <text x="204" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">タービン</text>
+                        <line x1="230" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            },
+            hydro: {
+                name: "水力発電",
+                icon: "💧",
+                principle: "高い場所から落とす水の落差（位置エネルギー）で水車タービンを力強く回転させる。",
+                features: ["一定量の電力を安定して連続発電可能", "水量の調整で迅速に発電量を切り替えられる", "発電時にCO₂を出さない"],
+                issues: ["ダム建設可能な適地が残っておらず、奥地での小規模開発に限られる", "建設時の環境変化"],
+                co2: "ゼロ 〇",
+                adjust: "高い 〇 (迅速調整)",
+                weather: "降水量依存",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <rect x="26" y="28" width="66" height="74" rx="6" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2"/>
+                        <text x="59" y="68" text-anchor="middle" font-size="12" font-weight="900" fill="#dbeafe">ダム落差</text>
+                        <path d="M 92 48 L 145 48 L 178 68" fill="none" stroke="#38bdf8" stroke-width="6" class="animate-flow"/>
+                        <circle cx="204" cy="68" r="24" fill="none" stroke="#3b82f6" stroke-width="4" stroke-dasharray="14 8" class="spin-turbine"/>
+                        <text x="204" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">水車</text>
+                        <line x1="230" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            },
+            geothermal: {
+                name: "地熱発電",
+                icon: "♨️",
+                principle: "地下深くに蓄えられた地球の地熱エネルギー（高熱蒸気・熱水）を取り出してタービンを回す。",
+                features: ["天候に左右されず昼も夜も安定発電", "使用後の温水を温室農業や温泉、地域暖房に再利用できる", "枯渇の心配がなくCO₂を出さない"],
+                issues: ["地下調査に莫大な費用と時間が必要", "適地が国立公園や温泉街と重なり、地元関係者との調整が必要"],
+                co2: "ゼロ 〇",
+                adjust: "中 (安定発電)",
+                weather: "影響なし",
+                svg: `
+                    <svg viewBox="0 0 320 130" class="w-full h-32 bg-slate-900 rounded-xl border border-slate-700">
+                        <rect x="26" y="45" width="76" height="58" rx="8" fill="#431407" stroke="#f97316" stroke-width="2.5"/>
+                        <text x="64" y="72" text-anchor="middle" font-size="22">♨️</text>
+                        <text x="64" y="94" text-anchor="middle" font-size="11" font-weight="bold" fill="#fdba74">地下マグマ熱</text>
+                        <line x1="102" y1="68" x2="178" y2="68" stroke="#fb923c" stroke-width="5" class="animate-flow"/>
+                        <circle cx="204" cy="68" r="24" fill="none" stroke="#f97316" stroke-width="4" stroke-dasharray="14 8" class="spin-turbine"/>
+                        <text x="204" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">タービン</text>
+                        <line x1="230" y1="68" x2="275" y2="68" stroke="#facc15" stroke-width="4" class="animate-flow"/>
+                        <text x="292" y="75" text-anchor="middle" font-size="24" fill="#facc15">⚡</text>
+                    </svg>`
+            }
+        };
+
+        let activePlantKey = 'thermal';
+
+        function initPlantTabs() {
+            const tabContainer = document.getElementById('plant-tabs');
+            if (!tabContainer) return;
+            tabContainer.innerHTML = '';
+
+            Object.keys(PLANT_DATA).forEach(key => {
+                const p = PLANT_DATA[key];
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `plant-tab-${key}`;
+                btn.innerHTML = `<span>${p.icon}</span> <span>${p.name}</span>`;
+                btn.onclick = () => {
+                    activePlantKey = key;
+                    renderPlantDetail();
+                };
+                tabContainer.appendChild(btn);
+            });
+            renderPlantDetail();
+        }
+
+        function renderPlantDetail() {
+            Object.keys(PLANT_DATA).forEach(key => {
+                const btn = document.getElementById(`plant-tab-${key}`);
+                if (!btn) return;
+                if (key === activePlantKey) {
+                    btn.className = 'px-3.5 py-2 rounded-xl text-xs md:text-sm font-black bg-blue-600 text-white shadow flex items-center gap-1.5 transition';
+                } else {
+                    btn.className = 'px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1.5 transition';
+                }
+            });
+
+            const p = PLANT_DATA[activePlantKey];
+            const panel = document.getElementById('plant-detail-panel');
+            if (!panel) return;
+
+            panel.innerHTML = `
+                <div class="md:col-span-6 bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xl md:text-2xl font-black text-slate-900 flex items-center gap-2">
+                                <span>${p.icon}</span> ${p.name}
+                            </h3>
+                            <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full">動く仕組み図解</span>
+                        </div>
+                        <p class="text-xs md:text-sm text-slate-700 leading-relaxed font-medium">
+                            <strong class="text-slate-900">【仕組み】</strong> ${p.principle}
+                        </p>
+                    </div>
+                    ${p.svg}
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold">
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-slate-500 text-[11px]">CO₂排出</div>
+                            <div class="text-slate-900 mt-0.5">${p.co2}</div>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-slate-500 text-[11px]">出力調整</div>
+                            <div class="text-slate-900 mt-0.5">${p.adjust}</div>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                            <div class="text-slate-500 text-[11px]">天候影響</div>
+                            <div class="text-slate-900 mt-0.5">${p.weather}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-6 flex flex-col justify-between gap-3">
+                    <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-4 space-y-2 flex-1">
+                        <div class="text-sm font-black text-emerald-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i> 長所・特徴（メリット）
+                        </div>
+                        <ul class="text-xs md:text-sm text-slate-800 space-y-1.5 list-disc list-inside font-bold">
+                            ${p.features.map(f => `<li>${f}</li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <div class="bg-rose-50/70 border-2 border-rose-300 rounded-2xl p-4 space-y-2 flex-1">
+                        <div class="text-sm font-black text-rose-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-exclamation text-rose-600"></i> 課題・デメリット
+                        </div>
+                        <ul class="text-xs md:text-sm text-slate-800 space-y-1.5 list-disc list-inside font-bold">
+                            ${p.issues.map(i => `<li>${i}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+
+        // ---------- 4. Slide 4: 特性比較グラフ (Chart.js ①) ----------
+        let plantCompareChartInstance = null;
+        function initPlantCompareChart() {
+            const ctx = document.getElementById('plant-compare-chart');
+            if (!ctx) return;
+            plantCompareChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['火力', '水力', '地熱', '太陽光', '風力', '原子力'],
+                    datasets: [
+                        {
+                            label: '出力調整のしやすさ (10点満点)',
+                            data: [10, 8, 5, 3, 3, 2],
+                            backgroundColor: '#2563eb',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'CO₂排出の多さ (10点満点)',
+                            data: [9, 0, 0, 0, 0, 0],
+                            backgroundColor: '#f43f5e',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { font: { family: 'Noto Sans JP', weight: 'bold', size: 11 } }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, max: 10 },
+                        x: { ticks: { font: { family: 'Noto Sans JP', weight: 'bold' } } }
+                    }
+                }
+            });
+        }
+
+
+        // ---------- 5. Slide 6: 電力バランス調整シミュレーター (Chart.js ②) ----------
+        let simDemand = 80;
+        let balanceLiveChartInstance = null;
+
+        function initBalanceLiveChart() {
+            const ctx = document.getElementById('balance-live-chart');
+            if (!ctx) return;
+            balanceLiveChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['町の需要(使う量)', '合計発電(作る量)'],
+                    datasets: [
+                        {
+                            label: '需要 / 火力',
+                            data: [80, 40],
+                            backgroundColor: ['#0284c7', '#f59e0b'],
+                            borderRadius: 6
+                        },
+                        {
+                            label: '水力',
+                            data: [0, 20],
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        },
+                        {
+                            label: '再エネ',
+                            data: [0, 20],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 150 },
+                    plugins: {
+                        legend: {
+                            labels: { font: { family: 'Noto Sans JP', weight: 'bold', size: 11 } }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, ticks: { font: { family: 'Noto Sans JP', weight: 'bold' } } },
+                        y: { stacked: true, beginAtZero: true, max: 160 }
+                    }
+                }
+            });
+        }
+
+        function applySimScenario(demandVal, renewVal) {
+            simDemand = demandVal;
+            document.getElementById('sim-renew-slider').value = renewVal;
+            updateBalanceSimulator();
+        }
+
+        function updateBalanceSimulator() {
+            const thermal = parseInt(document.getElementById('sim-thermal-slider').value, 10);
+            const hydro = parseInt(document.getElementById('sim-hydro-slider').value, 10);
+            const renew = parseInt(document.getElementById('sim-renew-slider').value, 10);
+
+            document.getElementById('sim-thermal-lbl').innerText = `${thermal} MW`;
+            document.getElementById('sim-hydro-lbl').innerText = `${hydro} MW`;
+            document.getElementById('sim-renew-lbl').innerText = `${renew} MW`;
+
+            const totalSupply = thermal + hydro + renew;
+            const diff = totalSupply - simDemand;
+            const diffPercent = Math.round((diff / simDemand) * 100);
+            const isBalanced = Math.abs(diffPercent) <= 5;
+
+            document.getElementById('sim-demand-val').innerText = `${simDemand} MW`;
+            document.getElementById('sim-supply-val').innerText = `${totalSupply} MW`;
+
+            const gapCard = document.getElementById('sim-gap-card');
+            const gapVal = document.getElementById('sim-gap-val');
+            const banner = document.getElementById('sim-status-banner');
+
+            if (isBalanced) {
+                gapCard.className = 'bg-slate-800 p-2.5 rounded-xl border-2 border-emerald-500';
+                gapVal.className = 'text-xl md:text-2xl font-black text-emerald-400';
+                gapVal.innerText = `${diff > 0 ? '+' : ''}${diffPercent}% ⭕適正`;
+                banner.className = 'bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-xs md:text-sm font-bold px-3 py-2 rounded-xl text-center';
+                banner.innerText = '✨ 使う量と作る量が適正範囲内（±5%以内）！町の電気は安定しています！';
+            } else if (diff > 0) {
+                gapCard.className = 'bg-slate-800 p-2.5 rounded-xl border-2 border-rose-500';
+                gapVal.className = 'text-xl md:text-2xl font-black text-rose-400';
+                gapVal.innerText = `+${diffPercent}% ⚠️過多`;
+                banner.className = 'bg-rose-500/30 border border-rose-400 text-rose-200 text-xs md:text-sm font-bold px-3 py-2 rounded-xl text-center';
+                banner.innerText = '⚠️ 発電しすぎ（供給過多）！火力や水力を下げてバランスを合わせよう！';
+            } else {
+                gapCard.className = 'bg-slate-800 p-2.5 rounded-xl border-2 border-rose-500';
+                gapVal.className = 'text-xl md:text-2xl font-black text-rose-400';
+                gapVal.innerText = `${diffPercent}% ⚠️不足`;
+                banner.className = 'bg-rose-500/30 border border-rose-400 text-rose-200 text-xs md:text-sm font-bold px-3 py-2 rounded-xl text-center';
+                banner.innerText = '⚠️ 電力不足（ブラックアウトの危険）！火力の出力を上げて電力を補おう！';
+            }
+
+            if (balanceLiveChartInstance) {
+                balanceLiveChartInstance.data.datasets[0].data = [simDemand, thermal];
+                balanceLiveChartInstance.data.datasets[1].data = [0, hydro];
+                balanceLiveChartInstance.data.datasets[2].data = [0, renew];
+                balanceLiveChartInstance.update();
+            }
+        }
+
+        ['sim-thermal-slider', 'sim-hydro-slider', 'sim-renew-slider'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', updateBalanceSimulator);
+        });
+
+
+        // ---------- 6. Slide 10: 理解度チェック確認クイズ（全5問） ----------
+        const QUIZ_DATA = [
+            {
+                question: "【問1】 CO₂を出さず、24時間安定して大量発電できるが、放射性廃棄物の処理や出力調整の難しさが課題の発電はどれでしょう？",
+                options: ["1. 火力発電", "2. 原子力発電", "3. 太陽光発電", "4. 風力発電"],
+                answer: 1,
+                explanation: "ウランを燃料とする「原子力発電」は、CO₂を出さず安定発電できますが、厳しい安全管理と放射性廃棄物の処理が課題です。",
+                hint: "ウランの核分裂反応を利用し、ベース電源として一定出力で運転する発電方法です。"
+            },
+            {
+                question: "【問2】 電柱に取り付けられている「柱上変圧器」は、何Vの電圧を家庭用の100V〜200Vに変換しているでしょう？",
+                options: ["1. 約 6,600 V", "2. 約 66,000 V", "3. 約 275,000 V", "4. 約 500,000 V"],
+                answer: 0,
+                explanation: "配電線を通る「約6,600V」の高圧電気を、家庭で安全に使える100Vや200Vに変圧するのが柱上変圧器です。",
+                hint: "スライド7・8の電柱（柱上変圧器）の電圧表示を思い出してみよう！"
+            },
+            {
+                question: "【問3】 電気の「使う量（需要）」と「作る量（供給）」のバランスが大きく崩れるとどうなるでしょう？",
+                options: ["1. 電気代が自動的に安くなる", "2. 発電機が停止し、大規模停電（ブラックアウト）が発生する可能性がある", "3. 電線の抵抗がゼロになる", "4. コンセントの電圧が10Vに下がる"],
+                answer: 1,
+                explanation: "電気の作る量と使う量は常に一致させる必要があります。バランスが大きく崩れると発電所が保護のため停止し大停電になります。",
+                hint: "スライド6のシミュレーターで需給ギャップが大きくずれたときの警告を思い出そう！"
+            },
+            {
+                question: "【問4】 各家庭の部屋に電気を配電し、電気の使い過ぎや漏電などの異常時に安全のため自動で電気を止める装置はどれでしょう？",
+                options: ["1. 電力量計（スマートメーター）", "2. 分電盤（ブレーカー）", "3. 柱上変圧器", "4. 超高圧変電所"],
+                answer: 1,
+                explanation: "「分電盤（ブレーカー）」は異常電流や漏電を検知すると自動で電気を遮断し、火災や事故を防ぎます。",
+                hint: "玄関や洗面所の壁の上のほうに設置されている箱型の装置です。"
+            },
+            {
+                question: "【問5】 発電所で発電した電気が長距離を送電されるとき、超高電圧（27万〜50万V）に昇圧する主な理由はどれでしょう？",
+                options: ["1. 電球をよりまぶしく光らせるため", "2. 送電時の電気エネルギーのロス（熱による送電損失）を減らすため", "3. 電圧を高くしないと電線が切れてしまうため", "4. 家庭のスマートメーターを早く回すため"],
+                answer: 1,
+                explanation: "電圧を非常に高くして電流を小さく送ることで、電線の抵抗による熱ロス（送電損失）を大幅に減らすことができます。",
+                hint: "電線に大きな電流を流すと熱になってエネルギーが逃げてしまう性質に関係があります。"
+            }
+        ];
+
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizChartInstance = null;
+
+        function loadQuizQuestion() {
+            const quiz = QUIZ_DATA[currentQuizIdx];
+            document.getElementById('quiz-progress-text').innerText = `問題 ${currentQuizIdx + 1} / ${QUIZ_DATA.length}`;
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore * 20} 点`;
+            document.getElementById('quiz-question').innerText = quiz.question;
+
+            const optionsBox = document.getElementById('quiz-options');
+            optionsBox.innerHTML = '';
+
+            const explanationEl = document.getElementById('quiz-explanation');
+            explanationEl.className = 'hidden p-4 rounded-xl border-2 text-base font-medium';
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            quiz.options.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left bg-slate-50 hover:bg-blue-50 active:scale-98 text-slate-900 font-bold p-4 rounded-xl border-2 border-slate-300 hover:border-blue-500 transition flex items-center justify-between group shadow-sm text-base';
+                btn.innerHTML = `<span>${optText}</span><i class="fa-solid fa-chevron-right text-sm text-blue-600 group-hover:translate-x-1 transition-transform"></i>`;
+                btn.onclick = () => answerQuiz(optIdx);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function answerQuiz(selectedOptionIdx) {
+            const quiz = QUIZ_DATA[currentQuizIdx];
+            const explanationEl = document.getElementById('quiz-explanation');
+            const optionsBox = document.getElementById('quiz-options');
+
+            const buttons = optionsBox.querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === quiz.answer) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50');
+                }
+            });
+
+            if (selectedOptionIdx === quiz.answer) {
+                quizScore++;
+                explanationEl.innerHTML = `⭕ <strong>大正解！</strong> ${quiz.explanation}`;
+                explanationEl.className = 'p-4 rounded-xl border-2 text-base font-bold bg-emerald-50 border-emerald-400 text-emerald-950 block';
+            } else {
+                explanationEl.innerHTML = `💡 <strong>惜しい！ヒント：</strong> ${quiz.hint}<br><span class="text-sm font-normal mt-1 inline-block">（正解は「${quiz.options[quiz.answer]}」です。${quiz.explanation}）</span>`;
+                explanationEl.className = 'p-4 rounded-xl border-2 text-base font-bold bg-amber-50 border-amber-400 text-amber-950 block';
+            }
+
+            document.getElementById('quiz-score-live').innerText = `現在のスコア: ${quizScore * 20} 点`;
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIdx++;
+            if (currentQuizIdx < QUIZ_DATA.length) {
+                loadQuizQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            document.getElementById('quiz-box').classList.add('hidden');
+            const resultBox = document.getElementById('quiz-result-box');
+            resultBox.classList.remove('hidden');
+
+            const finalScorePercent = (quizScore / QUIZ_DATA.length) * 100;
+            document.getElementById('quiz-final-score').innerText = `${QUIZ_DATA.length} 問中 ${quizScore} 問 正解！ (${finalScorePercent}点)`;
+
+            const msgEl = document.getElementById('quiz-feedback-msg');
+            if (finalScorePercent === 100) {
+                msgEl.innerText = "パーフェクト！発電方法と送電・電力バランスの仕組みを完璧にマスターしました！";
+            } else if (finalScorePercent >= 60) {
+                msgEl.innerText = "ナイスチャレンジ！解説を振り返れば電力システムの理解がさらに深まります！";
+            } else {
+                msgEl.innerText = "最後まで挑戦できましたね！もう一度チャレンジして満点を目指そう！";
+            }
+
+            if (finalScorePercent >= 80 && typeof confetti === 'function') {
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            }
+
+            renderResultChart(quizScore, QUIZ_DATA.length - quizScore);
+        }
+
+        function renderResultChart(correctCount, wrongCount) {
+            const ctxChart = document.getElementById('quiz-chart').getContext('2d');
+            if (quizChartInstance) quizChartInstance.destroy();
+
+            quizChartInstance = new Chart(ctxChart, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正解', 'もう一度確認'],
+                    datasets: [{
+                        data: [correctCount, wrongCount],
+                        backgroundColor: ['#2563eb', '#cbd5e1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#0f172a', font: { family: 'Noto Sans JP', weight: 'bold', size: 13 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function restartQuiz() {
+            currentQuizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-result-box').classList.add('hidden');
+            document.getElementById('quiz-box').classList.remove('hidden');
+            loadQuizQuestion();
+        }
+
+
+        // ---------- 7. 初期化処理 ----------
+        window.onload = function() {
+            initPlantTabs();
+            updateSlideUI();
+            loadQuizQuestion();
+        };
+    </script>
+</body>
+</html>
